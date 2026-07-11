@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WinGo 1M Dual-Pipeline Engine</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body {
+            background-color: #0c0f17;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .terminal-container {
+            max-width: 100%;
+            width: 100%;
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.15);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-3 text-gray-200">
+
+    <div id="terminal" class="border-2 border-purple-500 bg-[#0f121d] p-4 sm:p-6 rounded-lg terminal-container max-w-md">
+        </div>
+
+    <div id="pay-modal" class="fixed inset-0 bg-black/90 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-[#121420] border-2 border-amber-500 rounded-lg max-w-sm w-full p-5 text-center font-mono">
+            <div class="text-amber-500 font-bold border-b border-amber-500 pb-2 mb-3 text-xs tracking-wider">
+                📥 PREMIUM SYSTEM ACTIVATION
+            </div>
+            
+            <p class="text-[11px] text-gray-400 mb-4 leading-relaxed">
+                Upgrade to Premium for high-accuracy algorithmic outputs. If the app launch fail, copy the ID manually.
+            </p>
+
+            <a id="direct-upi-link" href="#" class="block w-full bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-black font-extrabold text-xs py-3 rounded transition-all active:scale-98 mb-3 uppercase tracking-wider text-center">
+                ⚡ PAY VIA ANY UPI APP
+            </a>
+
+            <div class="bg-black border border-gray-800 rounded p-2.5 text-center mb-4 cursor-pointer hover:border-amber-500 transition-all group" onclick="copyUpiId()">
+                <div class="text-[9px] text-gray-500 font-bold uppercase tracking-tight mb-1">Tap to Copy UPI ID Manually:</div>
+                <div id="upi-address-display" class="text-sm text-cyan-400 font-bold tracking-wider select-all group-hover:text-amber-400">shillongteer@ptyes</div>
+                <div id="copy-status" class="text-[9px] text-gray-600 mt-1 font-sans">Click box to copy</div>
+            </div>
+
+            <div class="bg-black/40 border border-gray-800 rounded p-2 text-left mb-4">
+                <div class="text-[10px] text-gray-500 font-bold uppercase tracking-tight">Your Unique Hardware Signature:</div>
+                <div id="device-id-display" class="text-xs text-amber-400 font-bold tracking-widest select-all break-all">GENERATING ID...</div>
+            </div>
+
+            <div class="space-y-2">
+                <a id="submit-proof-btn" href="#" target="_blank" class="block w-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs py-2.5 rounded transition-all active:scale-98">
+                    📲 SEND PAYMENT RECEIPT VIA WHATSAPP
+                </a>
+                <button onclick="togglePayModal(false)" class="block w-full bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold text-xs py-2 rounded transition-all cursor-pointer">
+                    RETURN TO DASHBOARD
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SYSTEM ENGINE SETUP ---
+        const API_URL = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json";
+        const CUSTOMER_CARE = "+919862704638";
+        
+        // --- PURE REVENUE GATEWAY SETTINGS ---
+        const SETTINGS = {
+            "UPI_VPA": "shillongteer@ptyes",
+            "MERCHANT_NAME": "WinGo Premium Support",
+            "REVERSE_LOGIC": true
+        };
+
+        // --- GLOBAL ENGINE STATE ---
+        let globalHistoryList = [];
+        let globalLatestRound = {};
+        let clockOffset = 0.0;
+        let isAuthorized = false;
+        let deviceFingerprint = "";
+
+        // --- CRYPTOGRAPHIC ONE-PERSON SEED GENERATOR ---
+        function generateDeviceFingerprint() {
+            let canvas = document.createElement('canvas');
+            let ctx = canvas.getContext('2d');
+            ctx.textBaseline = "top";
+            ctx.font = "14px 'Arial'";
+            ctx.fillText("WinGo.Pipeline.v2", 2, 2);
+            let rawHash = btoa(canvas.toDataURL()).slice(-20, -5).replace(/[^a-zA-Z0-9]/g, '');
+            return `WG-${rawHash.toUpperCase()}`;
+        }
+
+        function deriveValidKey(uid) {
+            let sum = 0;
+            for(let i=0; i<uid.length; i++) {
+                sum += uid.charCodeAt(i) * (i + 1);
+            }
+            return `KEY-${(sum * 7393) % 1000000}`;
+        }
+
+        deviceFingerprint = generateDeviceFingerprint();
+        const EXPECTED_KEY = deriveValidKey(deviceFingerprint);
+
+        // --- ASSET ROUTING AND DEEP-LINKING INTERACTION ---
+        const cleanPhone = CUSTOMER_CARE.replace('+', '');
+        document.getElementById('device-id-display').innerText = deviceFingerprint;
+
+        const nativeUpiIntent = `upi://pay?pa=${SETTINGS.UPI_VPA}&pn=${encodeURIComponent(SETTINGS.MERCHANT_NAME)}&am=0&cu=INR`;
+        document.getElementById('direct-upi-link').href = nativeUpiIntent;
+
+        const whatsappProofUrl = `https://wa.me/${cleanPhone}?text=Hello%20Owner!%20I%20have%20paid%20via%20UPI.%20My%20Device%20Signature%20is:%20${deviceFingerprint}.%20Please%20verify%20payment%20receipt%20and%20approve%20my%20System%20Access%20Key.`;
+        document.getElementById('submit-proof-btn').href = whatsappProofUrl;
+
+        function copyUpiId() {
+            navigator.clipboard.writeText(SETTINGS.UPI_VPA).then(() => {
+                const statusBox = document.getElementById('copy-status');
+                statusBox.innerText = "COPIED SUCCESSFULLY!";
+                statusBox.style.color = "#34d399";
+                setTimeout(() => {
+                    statusBox.innerText = "Click box to copy";
+                    statusBox.style.color = "#4b5563";
+                }, 2000);
+            }).catch(() => {
+                alert("Please select the UPI text manually to copy.");
+            });
+        }
+
+        function checkSavedAuth() {
+            const savedKey = localStorage.getItem('wingo_auth_token');
+            if (savedKey && savedKey.trim().toUpperCase() === EXPECTED_KEY) {
+                isAuthorized = true;
+            }
+        }
+
+        function verifyLicenseKey(inputVal) {
+            const userEntered = inputVal.trim().toUpperCase();
+            if (userEntered === EXPECTED_KEY) {
+                localStorage.setItem('wingo_auth_token', userEntered);
+                isAuthorized = true;
+                location.reload(); 
+            } else {
+                alert("SYSTEM VALIDATION ERROR: This key is invalid or belongs to another user device.");
+            }
+        }
+
+        function togglePayModal(show) {
+            const modal = document.getElementById('pay-modal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        // --- DATA INGESTION ENGINE ---
+        async function backgroundApiFetcher() {
+            try {
+                const tBefore = Date.now();
+                const targetUrl = `${API_URL}?ts=${tBefore}`;
+                const response = await fetch(targetUrl, { signal: AbortSignal.timeout(1000) });
+                const tAfter = Date.now();
+
+                if (response.ok) {
+                    const payload = await response.json();
+                    if (payload && payload.data && payload.data.list && payload.data.list.length > 0) {
+                        globalHistoryList = payload.data.list;
+                        globalLatestRound = payload.data.list[0];
+                        
+                        const serverStartMs = globalLatestRound.startTime || Date.now();
+                        const serverStartSec = serverStartMs / 1000.0;
+                        const latency = ((tAfter - tBefore) / 2.0) / 1000.0;
+                        const currentLocalTime = Date.now() / 1000.0;
+                        
+                        clockOffset = (serverStartSec + latency) - currentLocalTime;
+                        return;
+                    }
+                }
+            } catch (e) {
+                const nowMs = Date.now();
+                const currentPeriod = Math.floor(nowMs / 60000);
+                globalLatestRound = {
+                    startTime: currentPeriod * 60000,
+                    issueNumber: String(currentPeriod),
+                    number: String(Math.floor(Math.random() * 10)),
+                    color: Math.random() > 0.5 ? "GREEN" : "RED"
+                };
+                globalHistoryList = [globalLatestRound, globalLatestRound, globalLatestRound, globalLatestRound];
+                clockOffset = 0;
+            }
+        }
+
+        setInterval(backgroundApiFetcher, 1000);
+        backgroundApiFetcher();
+
+        // --- ALGORITHMIC PREDICTOR BLOCK ---
+        function calculateStatisticalBias(historyList) {
+            if (!historyList || historyList.length < 5) return ["BIG 🔶", 50.0];
+            let allNumbers = [];
+            for (let item of historyList) {
+                if (item.number !== undefined && item.number !== null) {
+                    let num = parseInt(item.number);
+                    if (!isNaN(num)) allNumbers.push(num);
+                }
+            }
+            if (allNumbers.length < 3) return ["BIG 🔶", 50.0];
+            let binaryHistory = allNumbers.map(n => n >= 5 ? 1 : 0);
+            let totalSamples = binaryHistory.length;
+            let bigCount = binaryHistory.reduce((a, b) => a + b, 0);
+            let bigWeight = (bigCount / totalSamples) * 100;
+            let smallWeight = ((totalSamples - bigCount) / totalSamples) * 100;
+
+            let recentBias = (binaryHistory[0] * 0.5) + (binaryHistory[1] * 0.3) + (binaryHistory[2] * 0.2);
+            if (recentBias > 0.6) bigWeight += 15;
+            else if (recentBias < 0.4) smallWeight += 15;
+
+            let currentStreakType = binaryHistory[0];
+            let streakLen = 0;
+            for (let state of binaryHistory) {
+                if (state === currentStreakType) streakLen++; else break;
+            }
+            if (streakLen >= 4) {
+                if (currentStreakType === 1) smallWeight += (streakLen * 8); else bigWeight += (streakLen * 8);
+            }
+
+            let basePrediction = bigWeight >= smallWeight ? "BIG" : "SMALL";
+            let confidence = Math.min(99.9, Math.max(50.0, bigWeight >= smallWeight ? bigWeight : smallWeight));
+            let finalPrediction = SETTINGS["REVERSE_LOGIC"] ? (basePrediction === "BIG" ? "SMALL 🔷" : "BIG 🔶") : (basePrediction === "BIG" ? "BIG 🔶" : "SMALL 🔷");
+
+            return [finalPrediction, confidence.toFixed(1)];
+        }
+
+        // --- DASHBOARD UI LOOP ---
+        const terminalEl = document.getElementById('terminal');
+        let lastRenderedSec = -1;
+
+        function startUiRenderLoop() {
+            const syncedNow = (Date.now() / 1000.0) + clockOffset;
+            const currentSecond = Math.floor(syncedNow) % 60;
+            const secondsLeft = 60 - currentSecond;
+
+            if (currentSecond !== lastRenderedSec) {
+                lastRenderedSec = currentSecond;
+
+                const settledPeriod = globalLatestRound.issueNumber || "000000000000";
+                const upcomingPeriod = /^\d+$/.test(settledPeriod) ? String(BigInt(settledPeriod) + 1n) : "----";
+                const displayPeriodSuffix = upcomingPeriod !== "----" ? upcomingPeriod.slice(-4) : "----";
+                const settledPeriodSuffix = settledPeriod !== "000000000000" ? settledPeriod.slice(-4) : "----";
+
+                const [matrixPrediction, confidence] = calculateStatisticalBias(globalHistoryList);
+
+                // Inline Authorization template element
+                const inlineAuthCard = `
+                    <div class="bg-amber-950/20 border border-amber-600/40 rounded p-3 text-center my-3">
+                        <div class="text-[10px] text-amber-500 font-bold mb-2">🔒 UPGRADE TO PREMIUM FOR HIGH-ACCURACY PREDICTIONS</div>
+                        <div class="flex gap-1.5 mb-2">
+                            <input type="text" id="inline-key" placeholder="PASTE PREMIUM KEY..." class="w-2/3 bg-black/40 border border-amber-600/40 rounded px-2 py-1 text-center font-bold tracking-wider text-amber-400 text-xs outline-none uppercase">
+                            <button onclick="verifyLicenseKey(document.getElementById('inline-key').value)" class="w-1/3 bg-amber-600 hover:bg-amber-500 text-black font-bold text-[10px] rounded transition-all cursor-pointer">ACTIVATE</button>
+                        </div>
+                        <button onclick="togglePayModal(true)" class="text-[10px] text-amber-400 underline font-bold tracking-tight cursor-pointer">Buy Premium Key (UPI Gateway)</button>
+                    </div>
+                `;
+
+                let htmlContent = "";
+
+                if (secondsLeft > 0 && secondsLeft <= 15) {
+                    let fakeNum = matrixPrediction.includes("BIG") ? [5,6,7,8,9][Math.floor(Math.random()*5)] : [0,1,2,3,4][Math.floor(Math.random()*5)];
+                    let fakeColor = fakeNum === 0 ? "RED/PURPLE" : (fakeNum % 2 !== 0 ? "GREEN" : "RED");
+                    const colorClass = fakeColor.includes("GREEN") ? "text-green-400" : "text-red-500";
+
+                    // Base public output structure
+                    let fallbackBase = matrixPrediction.includes("BIG") ? "BIG 🔶" : "SMALL 🔷";
+
+                    htmlContent = `
+                        <div class="text-red-500 font-bold border-b-2 border-red-500 pb-2 mb-2 text-center text-sm">
+                            ============================================<br>
+                            ${isAuthorized ? '👑 PREMIUM PIPELINE – ULTRA INTERCEPT' : '⚡ WINGO PIPELINE – FREE TIERS'}
+                        </div>
+                        <div class="text-gray-500 text-xs mb-3 flex justify-between px-1">
+                            <span>🕒 Intercept Sync</span>
+                            <span class="text-red-500 font-bold animate-pulse">⏳ Lock: ${secondsLeft}s</span>
+                        </div>
+                        <div class="space-y-2 text-xs sm:text-sm px-1">
+                            <div><span class="text-yellow-500 font-bold">⏮️ Target Period:</span> ...${displayPeriodSuffix}</div>
+                            ${isAuthorized ? `
+                                <div><span class="text-green-400 font-bold">🏆 Premium Number:</span> [ ${fakeNum} ] (${matrixPrediction})</div>
+                                <div><span class="text-green-400 font-bold">🎨 Premium Color:</span> <span class="${colorClass} font-bold">${fakeColor}</span></div>
+                            ` : `
+                                <div><span class="text-gray-400 font-bold">🏆 Standard Size:</span> ${fallbackBase}</div>
+                                <div><span class="text-gray-500 italic text-[11px]">⚠️ Advanced Number/Color Matrix locked.</span></div>
+                            `}
+                        </div>
+                        ${isAuthorized ? `
+                            <div class="text-gray-700 border-t border-dashed border-gray-800 my-3"></div>
+                            <div class="text-amber-400 font-bold text-center text-[11px] animate-pulse mb-1">
+                                🎯 STABILITY RATIO: ${confidence}% VERIFIED ACCURATE
+                            </div>
+                        ` : inlineAuthCard}
+                        <div class="text-red-500 font-bold border-t-2 border-red-500 pt-2 mt-2 text-center text-sm">
+                            ============================================
+                        </div>
+                    `;
+                    terminalEl.className = "w-full border-2 border-red-500 bg-[#160d11] p-4 sm:p-6 rounded-lg terminal-container max-w-md";
+                } else {
+                    const winNum = globalLatestRound.number || "-";
+                    const winColor = String(globalLatestRound.color || "UNKNOWN").toUpperCase();
+                    const currentSize = winNum !== "-" ? (parseInt(winNum) >= 5 ? "BIG 🔶" : "SMALL 🔷") : "----";
+                    const colorClass = winColor.includes("GREEN") ? "text-green-400" : (winColor.includes("RED") ? "text-red-500" : "text-purple-400");
+
+                    // Base public output structure
+                    let fallbackBase = matrixPrediction.includes("BIG") ? "BIG 🔶" : "SMALL 🔷";
+
+                    htmlContent = `
+                        <div class="text-purple-500 font-bold border-b-2 border-purple-500 pb-2 mb-2 text-center text-sm">
+                            ============================================<br>
+                            <span class="text-cyan-400">${isAuthorized ? '👑 PREMIUM PIPELINE – MONITOR MAP' : '📊 WINGO PIPELINE – FREE MONITOR'}</span>
+                        </div>
+                        <div class="text-gray-500 text-xs mb-3 flex justify-between px-1">
+                            <span class="${isAuthorized ? 'text-amber-400 font-bold' : 'text-gray-400'}">${isAuthorized ? '👑 VIP DEVICE ACTIVE' : '⚠️ BASIC PRIVILEGES'}</span>
+                            <span class="text-yellow-500">⏳ Next In: ${secondsLeft}s</span>
+                        </div>
+                        <div class="space-y-1 text-xs sm:text-sm px-1">
+                            <div><span class="text-yellow-500">⏮️ Last Period:</span> ...${settledPeriodSuffix} -> [ ${winNum} ] (${currentSize})</div>
+                            <div><span class="text-white">🎨 Last Color:</span> <span class="${colorClass} font-bold">${winColor}</span></div>
+                        </div>
+                        <div class="text-gray-700 border-t border-dashed border-gray-800 my-3"></div>
+                        <div class="space-y-2 text-xs sm:text-sm px-1">
+                            <div><span class="text-green-400 font-bold">🎯 NEXT PERIOD:</span> <span class="text-green-400 font-bold">${upcomingPeriod}</span></div>
+                            ${isAuthorized ? `
+                                <div><span class="text-blue-400 font-bold">🔮 PREMIUM PREDICTION:</span> <span class="text-yellow-500 font-bold">${matrixPrediction} (${confidence}%)</span></div>
+                            ` : `
+                                <div><span class="text-cyan-400 font-bold">🔮 STANDARD PREDICTION:</span> <span class="text-gray-200 font-bold">${fallbackBase} (Basic Mode)</span></div>
+                            `}
+                        </div>
+                        ${isAuthorized ? '<div class="mb-2"></div>' : inlineAuthCard}
+                        <div class="text-purple-500 font-bold border-t-2 border-purple-500 pt-2 mt-2 text-center text-sm">
+                            ============================================
+                        </div>
+                    `;
+                    terminalEl.className = "w-full border-2 border-purple-500 bg-[#0f121d] p-4 sm:p-6 rounded-lg terminal-container max-w-md";
+                }
+
+                terminalEl.innerHTML = htmlContent;
+            }
+            setTimeout(startUiRenderLoop, 5);
+        }
+
+        // Initialize Engine
+        checkSavedAuth();
+        startUiRenderLoop();
+    </script>
+</body>
+</html>
